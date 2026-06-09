@@ -1,0 +1,820 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Hospital Watch System — POC</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --bg:#0d0d0d;--surface:#161616;--surface2:#1f1f1f;--surface3:#2a2a2a;
+  --border:#2c2c2c;--text:#f0f0f0;--muted:#666;--faint:#333;
+  --blue:#0a84ff;--green:#30d158;--red:#ff453a;--yellow:#ffd60a;--purple:#bf5af2;
+}
+body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,'SF Pro Display',sans-serif;min-height:100vh;}
+
+/* PAGE HEADER */
+.page-header{display:flex;align-items:center;justify-content:space-between;padding:18px 28px 0;border-bottom:1px solid var(--border);padding-bottom:14px;margin-bottom:0;}
+.page-title{font-size:15px;font-weight:600;color:#fff;}
+.page-subtitle{font-size:10px;color:var(--muted);margin-top:2px;}
+.page-badge{background:var(--surface2);border:1px solid var(--border);border-radius:20px;padding:4px 12px;font-size:10px;color:var(--muted);}
+
+/* COLUMN LABELS */
+.col-label{font-size:10px;font-weight:600;color:var(--muted);letter-spacing:.8px;text-transform:uppercase;margin-bottom:12px;}
+
+/* MAIN TWO-COLUMN LAYOUT */
+.main-layout{display:grid;grid-template-columns:300px 1fr;gap:0;min-height:calc(100vh - 60px);}
+
+/* LEFT COLUMN — patient watch */
+.left-col{border-right:1px solid var(--border);padding:20px 20px 40px;display:flex;flex-direction:column;align-items:center;gap:0;}
+.left-col .col-label{align-self:flex-start;}
+
+/* WATCH */
+.watch-outer{width:240px;}
+.watch-frame{width:240px;height:310px;background:#1a1a1a;border-radius:36px;border:3px solid #333;padding:14px 14px 10px;position:relative;overflow:hidden;box-shadow:0 0 0 6px #111,0 0 0 7px #444;user-select:none;touch-action:pan-y;}
+.wbr1{position:absolute;right:-8px;top:60px;width:6px;height:28px;background:#444;border-radius:3px;}
+.wbr2{position:absolute;right:-8px;top:100px;width:6px;height:18px;background:#444;border-radius:3px;}
+.screen-slider{display:flex;width:200%;transition:transform .35s cubic-bezier(.4,0,.2,1);}
+.screen-slider{height:calc(100% - 36px);}
+.wscreen{width:50%;flex-shrink:0;height:100%;overflow:hidden;display:flex;flex-direction:column;}
+.page-dots{display:flex;gap:5px;justify-content:center;margin-top:10px;}
+.pdot{width:5px;height:5px;border-radius:50%;background:#555;transition:background .2s;}
+.pdot.active{background:var(--blue);}
+.stitle{font-size:9px;color:#666;text-align:center;margin-bottom:8px;letter-spacing:.5px;text-transform:uppercase;}
+
+/* SOS bar */
+.sos-bar{position:absolute;bottom:0;left:0;right:0;height:36px;background:#1a1a1a;border-top:1px solid #2a2a2a;display:flex;align-items:center;justify-content:center;z-index:10;}
+.sos-hold-btn{width:100%;height:100%;background:none;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;color:var(--red);font-size:10px;font-weight:600;position:relative;overflow:hidden;}
+.sos-hold-btn i{font-size:14px;}
+.sos-hold-progress{position:absolute;left:0;top:0;height:100%;background:rgba(255,69,58,.18);width:0%;transition:none;}
+.sos-hold-btn.active-sos{background:#3a0a0a;color:#ff6b6b;}
+.sos-cancel-bar{display:flex;align-items:center;justify-content:space-between;width:100%;padding:0 12px;}
+.sos-cancel-txt{font-size:9px;color:var(--red);}
+.sos-cancel-btn{font-size:9px;color:#fff;background:#444;border:none;border-radius:6px;padding:3px 8px;cursor:pointer;}
+
+/* Watch screen 1 */
+.summary-screen{display:flex;flex-direction:column;gap:6px;height:100%;}
+.sum-header{background:#2a2a2a;border-radius:10px;padding:8px 10px;display:flex;align-items:center;justify-content:space-between;}
+.sum-av{width:30px;height:30px;border-radius:50%;background:var(--blue);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600;color:#fff;flex-shrink:0;}
+.sum-name{font-size:10px;font-weight:500;color:#fff;}
+.sum-room{font-size:8px;color:#888;}
+.sum-card{background:#2a2a2a;border-radius:10px;padding:8px 10px;}
+.sum-card-label{font-size:8px;color:#888;margin-bottom:4px;display:flex;align-items:center;gap:4px;}
+.sum-card-main{font-size:11px;font-weight:500;color:#fff;}
+.sum-card-sub{font-size:8px;color:#aaa;margin-top:2px;}
+.sum-card-time{font-size:14px;font-weight:600;color:var(--blue);margin-top:2px;}
+.worn-row{display:flex;align-items:center;justify-content:space-between;margin-top:auto;}
+.worn-badge{font-size:8px;padding:2px 8px;border-radius:10px;display:inline-flex;align-items:center;gap:4px;}
+.worn-badge.on{background:#0a2a1a;color:var(--green);}
+.worn-badge.off{background:#3a1a1a;color:var(--red);}
+.geo-badge{font-size:8px;padding:2px 8px;border-radius:10px;display:inline-flex;align-items:center;gap:4px;}
+.geo-badge.in{background:#0a2240;color:var(--blue);}
+.geo-badge.out{background:#3a1a1a;color:var(--red);}
+
+/* Vitals grid (used in watch screen 1) */
+.vgrid{display:grid;grid-template-columns:1fr 1fr;gap:6px;}
+.vcard{background:#2a2a2a;border-radius:10px;padding:7px 8px;position:relative;}
+.vlabel{font-size:8px;color:#888;margin-bottom:2px;}
+.vval{font-size:18px;font-weight:500;color:#fff;line-height:1;}
+.vunit{font-size:8px;color:#888;}
+.vdot{width:6px;height:6px;border-radius:50%;position:absolute;top:7px;right:8px;}
+.dok{background:var(--green);}.dwarn{background:var(--yellow);}.dalert{background:var(--red);}
+.c-hr{color:var(--red);}.c-spo{color:var(--green);}.c-rr{color:var(--blue);}.c-bp{color:var(--purple);}
+.lupdate{font-size:8px;color:#555;text-align:center;margin-top:5px;}
+.abar{background:#3a1a1a;border-radius:8px;padding:3px 8px;font-size:8px;color:var(--red);text-align:center;margin-top:4px;display:none;}
+.abar.show{display:block;}
+
+/* Watch screen 2 — navigation */
+.nav-screen{display:flex;flex-direction:column;height:100%;}
+.dest-list{display:flex;flex-direction:column;gap:4px;margin-bottom:6px;}
+.dest-btn{background:#2a2a2a;border:1.5px solid transparent;border-radius:8px;padding:5px 8px;cursor:pointer;display:flex;align-items:center;gap:6px;}
+.dest-btn.sel{border-color:var(--blue);}
+.dest-icon{font-size:13px;color:var(--blue);}
+.dest-name{font-size:9px;color:#ccc;font-weight:500;}
+.dest-floor{font-size:7px;color:#666;}
+.nav-map{flex:1;position:relative;background:#222;border-radius:10px;overflow:hidden;}
+.ntcard{background:#2a2a2a;border-radius:8px;padding:6px 8px;margin-top:5px;display:flex;align-items:center;gap:6px;}
+.nticon{font-size:18px;color:var(--blue);}
+.nttext{font-size:8px;color:#ccc;flex:1;}
+.ntdist{font-size:8px;color:#888;}
+.nav-eta{font-size:8px;color:var(--green);text-align:center;margin-top:4px;}
+.nav-sbtn{width:100%;background:var(--blue);border:none;border-radius:8px;color:#fff;font-size:9px;padding:5px;cursor:pointer;margin-top:5px;}
+.nav-sbtn.end{background:var(--red);}
+
+/* POC TEST PANEL */
+.test-panel{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:14px;width:240px;margin-top:16px;}
+.test-title{font-size:10px;font-weight:600;color:var(--muted);margin-bottom:10px;text-transform:uppercase;letter-spacing:.5px;}
+.test-section{margin-bottom:10px;}
+.test-section-label{font-size:9px;color:#555;margin-bottom:5px;}
+.tbtn{width:100%;padding:6px 10px;border-radius:8px;border:1px solid var(--border);background:var(--surface2);color:var(--text);font-size:10px;cursor:pointer;display:flex;align-items:center;gap:8px;transition:all .15s;text-align:left;margin-bottom:5px;}
+.tbtn:last-child{margin-bottom:0;}
+.tbtn:hover{border-color:#444;background:#252525;}
+.tbtn.red{border-color:#5a2020;background:#2a1a1a;color:var(--red);}
+.tbtn.red:hover{background:#3a1a1a;}
+.tbtn.green{border-color:#1a4a2a;background:#0a2a1a;color:var(--green);}
+.tbtn.green:hover{background:#0d3520;}
+.tbtn.yellow{border-color:#4a3a00;background:#2a2200;color:var(--yellow);}
+.tbtn i{font-size:13px;flex-shrink:0;}
+.tbtn-sub{font-size:8px;color:var(--muted);margin-top:1px;}
+
+/* RIGHT COLUMN — nurse dashboard */
+.right-col{padding:20px 24px 40px;min-width:0;}
+.dash-header{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:14px;}
+.dash-title{font-size:18px;font-weight:600;}
+.dash-subtitle{font-size:11px;color:var(--muted);margin-top:2px;}
+.dash-time{font-size:11px;color:var(--muted);text-align:right;line-height:1.6;}
+
+/* Alert strip */
+.alert-strip{margin-bottom:16px;display:flex;flex-direction:column;gap:6px;}
+.alert-strip-item{background:#1e0808;border:1.5px solid #7a1a1a;border-radius:12px;padding:10px 14px;display:flex;align-items:center;gap:10px;animation:alertPulse 2s ease-in-out infinite;}
+.alert-strip-icon{width:34px;height:34px;border-radius:50%;background:#ff453a;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.alert-strip-icon i{font-size:16px;color:#fff;}
+.alert-strip-body{flex:1;}
+.alert-strip-name{font-size:13px;font-weight:600;color:#fff;}
+.alert-strip-types{display:flex;gap:5px;flex-wrap:wrap;margin-top:3px;}
+.alert-chip-big{font-size:10px;background:#3a0a0a;color:#ff6b6b;border-radius:6px;padding:2px 8px;border:1px solid #5a1a1a;}
+.alert-strip-time{font-size:10px;color:#888;flex-shrink:0;}
+.alert-strip-sos{background:#2a0808;border-color:#ff453a;animation:sosBorderPulse 1s ease-in-out infinite;}
+@keyframes alertPulse{0%,100%{border-color:#7a1a1a;background:#1e0808;}50%{border-color:#c02020;background:#250808;}}
+@keyframes sosBorderPulse{0%,100%{border-color:#ff453a;background:#2a0808;box-shadow:0 0 0 0 rgba(255,69,58,.3);}50%{border-color:#ff6b6b;background:#330a0a;box-shadow:0 0 0 6px rgba(255,69,58,0);}}
+
+/* Patient cards */
+.patients-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;margin-bottom:20px;}
+.pt-dash-card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:14px;cursor:pointer;transition:all .2s;position:relative;overflow:hidden;}
+.pt-dash-card:hover{border-color:var(--blue);}
+.pt-dash-card.has-alert{border-color:#7a1a1a;background:#110808;animation:cardPulse 2.5s ease-in-out infinite;}
+.pt-dash-card.has-warn{border-color:#4a3a00;background:#161200;}
+.warn-banner{background:#4a3a00;color:#ffd60a;}
+.pt-dash-card.has-sos{border-color:#ff453a;animation:sosBorderPulse 1s ease-in-out infinite;}
+@keyframes cardPulse{0%,100%{border-color:#7a1a1a;background:#110808;}50%{border-color:#c02020;background:#160a0a;}}
+.alert-banner{background:#ff453a;color:#fff;font-size:9px;font-weight:600;padding:3px 10px;text-align:center;margin:-14px -14px 10px -14px;display:none;}
+.alert-banner.show{display:block;}
+.ptdc-top{display:flex;align-items:center;gap:10px;margin-bottom:10px;}
+.ptdc-av{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;color:#fff;flex-shrink:0;}
+.ptdc-name{font-size:12px;font-weight:500;}
+.ptdc-room{font-size:10px;color:var(--muted);}
+.ptdc-badges{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:8px;}
+.ptdc-badge{font-size:8px;padding:2px 6px;border-radius:5px;}
+.tred{background:#3a1a1a;color:var(--red);}.tblue{background:#0a2240;color:var(--blue);}
+.ptdc-vitals{display:grid;grid-template-columns:1fr 1fr;gap:5px;}
+.ptvc{background:var(--surface2);border-radius:7px;padding:5px 7px;position:relative;transition:background .3s;}
+.ptvc.crit{background:#2a0808;}
+.ptvc-label{font-size:7px;color:var(--muted);margin-bottom:1px;}
+.ptvc-val{font-size:14px;font-weight:500;line-height:1;}
+.ptvc-unit{font-size:7px;color:var(--muted);}
+.ptvc-dot{width:5px;height:5px;border-radius:50%;position:absolute;top:5px;right:6px;}
+.ptdc-footer{margin-top:8px;padding-top:8px;border-top:1px solid var(--faint);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px;}
+.ptdc-stat{font-size:9px;display:flex;align-items:center;gap:3px;}
+
+/* QR scan action row on patient card */
+.ptdc-qr-row{margin-top:8px;padding-top:8px;border-top:1px solid var(--faint);display:flex;align-items:center;gap:8px;}
+.ptdc-qr-btn{flex:1;background:var(--surface2);border:1px solid var(--border);border-radius:7px;padding:5px 8px;font-size:9px;color:var(--blue);cursor:pointer;display:flex;align-items:center;gap:4px;justify-content:center;}
+.ptdc-qr-btn:hover{border-color:var(--blue);background:#0a1a30;}
+.ptdc-qr-btn i{font-size:12px;}
+
+/* Detail panel */
+.detail-panel{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:16px;display:none;margin-top:4px;}
+.detail-panel.show{display:block;}
+.dp-header{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:14px;}
+.dp-close{background:none;border:none;color:var(--muted);cursor:pointer;font-size:16px;}
+.dp-av{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:600;color:#fff;}
+.dp-name{font-size:16px;font-weight:600;margin-top:6px;}
+.dp-meta{font-size:11px;color:var(--muted);}
+.dp-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:14px;}
+.dp-vcard{background:var(--surface2);border-radius:10px;padding:10px 12px;position:relative;transition:background .3s;}
+.dp-vcard.crit{background:#2a0808;}
+.dp-vlabel{font-size:9px;color:var(--muted);margin-bottom:2px;}
+.dp-vval{font-size:22px;font-weight:500;line-height:1;}
+.dp-vunit{font-size:9px;color:var(--muted);}
+.dp-vdot{width:7px;height:7px;border-radius:50%;position:absolute;top:10px;right:12px;}
+.dp-info{margin-top:14px;display:grid;grid-template-columns:repeat(3,1fr);gap:6px;}
+.dp-row{display:flex;flex-direction:column;gap:2px;background:var(--surface2);border-radius:8px;padding:8px 10px;}
+.dp-rl{font-size:9px;color:var(--muted);}
+.dp-rv{font-size:11px;}
+.dp-alerts-section{margin-top:14px;}
+.dp-alert-title{font-size:10px;color:var(--muted);margin-bottom:6px;font-weight:600;}
+.dp-alert-item{display:flex;align-items:center;gap:8px;background:#2a0808;border:1px solid #5a1a1a;border-radius:8px;padding:7px 10px;font-size:10px;color:var(--red);margin-bottom:4px;}
+.dp-actions{margin-top:14px;display:flex;gap:8px;flex-wrap:wrap;}
+.dp-action-btn{flex:1;min-width:120px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:8px 12px;font-size:10px;color:var(--text);cursor:pointer;display:flex;align-items:center;gap:6px;justify-content:center;}
+.dp-action-btn:hover{border-color:var(--blue);color:var(--blue);}
+.dp-action-btn i{font-size:14px;}
+
+/* Animations */
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+.pulse{animation:pulse 1s infinite;}
+@keyframes moveDot{0%{stroke-dashoffset:300}100%{stroke-dashoffset:0}}
+.route-anim{stroke-dasharray:300;stroke-dashoffset:300;animation:moveDot 3s linear forwards;}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+.blink{animation:blink 1s infinite;}
+@keyframes slideIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.slide-in{animation:slideIn .3s ease forwards;}
+
+/* Responsive */
+@media(max-width:900px){
+  .main-layout{grid-template-columns:1fr;}
+  .left-col{border-right:none;border-bottom:1px solid var(--border);}
+  .dp-grid{grid-template-columns:1fr 1fr;}
+  .dp-info{grid-template-columns:1fr 1fr;}
+}
+</style>
+</head>
+<body>
+
+<div class="page-header">
+  <div>
+    <div class="page-title">Hospital Watch System</div>
+    <div class="page-subtitle">Ward 3 · POC Demo</div>
+  </div>
+  <div class="page-badge" id="dash-clock"></div>
+</div>
+
+<div class="main-layout">
+
+  <!-- LEFT: Patient Watch -->
+  <div class="left-col">
+    <div class="col-label">Patient View</div>
+
+    <div class="watch-outer">
+      <div class="watch-frame" id="watchFrame">
+        <div class="wbr1"></div><div class="wbr2"></div>
+
+        <div class="screen-slider" id="slider">
+
+          <!-- Screen 1: Overview + Vitals -->
+          <div class="wscreen">
+            <div class="stitle">Overview</div>
+            <div class="summary-screen">
+
+              <!-- Header: patient + QR -->
+              <div class="sum-header">
+                <div style="display:flex;align-items:center;gap:8px;">
+                  <div class="sum-av">TW</div>
+                  <div>
+                    <div class="sum-name">Tan W.M.</div>
+                    <div class="sum-room">Ward 3 · Rm 3A</div>
+                    <div style="font-size:7px;color:#666;margin-top:2px;">Scan for meds/tasks</div>
+                  </div>
+                </div>
+                <div style="background:#fff;border-radius:6px;padding:3px;flex-shrink:0;">
+                  <svg width="42" height="42" viewBox="0 0 21 21" xmlns="http://www.w3.org/2000/svg" shape-rendering="crispEdges">
+                    <rect x="1" y="1" width="7" height="7" fill="#000"/><rect x="2" y="2" width="5" height="5" fill="#fff"/><rect x="3" y="3" width="3" height="3" fill="#000"/>
+                    <rect x="13" y="1" width="7" height="7" fill="#000"/><rect x="14" y="2" width="5" height="5" fill="#fff"/><rect x="15" y="3" width="3" height="3" fill="#000"/>
+                    <rect x="1" y="13" width="7" height="7" fill="#000"/><rect x="2" y="14" width="5" height="5" fill="#fff"/><rect x="3" y="15" width="3" height="3" fill="#000"/>
+                    <rect x="9" y="1" width="1" height="1" fill="#000"/><rect x="11" y="1" width="1" height="1" fill="#000"/>
+                    <rect x="9" y="3" width="2" height="1" fill="#000"/><rect x="9" y="5" width="1" height="1" fill="#000"/><rect x="11" y="5" width="1" height="1" fill="#000"/>
+                    <rect x="9" y="7" width="1" height="1" fill="#000"/><rect x="11" y="7" width="2" height="1" fill="#000"/>
+                    <rect x="1" y="9" width="1" height="1" fill="#000"/><rect x="3" y="9" width="2" height="1" fill="#000"/><rect x="7" y="9" width="2" height="1" fill="#000"/>
+                    <rect x="11" y="9" width="1" height="1" fill="#000"/><rect x="13" y="9" width="2" height="1" fill="#000"/><rect x="17" y="9" width="2" height="1" fill="#000"/>
+                    <rect x="1" y="11" width="2" height="1" fill="#000"/><rect x="5" y="11" width="1" height="1" fill="#000"/><rect x="9" y="11" width="3" height="1" fill="#000"/>
+                    <rect x="14" y="11" width="1" height="1" fill="#000"/><rect x="17" y="11" width="2" height="1" fill="#000"/>
+                    <rect x="9" y="13" width="1" height="1" fill="#000"/><rect x="11" y="13" width="1" height="1" fill="#000"/><rect x="13" y="13" width="1" height="1" fill="#000"/>
+                    <rect x="15" y="13" width="1" height="1" fill="#000"/><rect x="17" y="13" width="1" height="1" fill="#000"/>
+                    <rect x="9" y="15" width="2" height="1" fill="#000"/><rect x="13" y="15" width="2" height="1" fill="#000"/><rect x="17" y="15" width="2" height="1" fill="#000"/>
+                    <rect x="9" y="17" width="1" height="1" fill="#000"/><rect x="12" y="17" width="1" height="1" fill="#000"/><rect x="15" y="17" width="1" height="1" fill="#000"/>
+                    <rect x="9" y="19" width="2" height="1" fill="#000"/><rect x="13" y="19" width="1" height="1" fill="#000"/><rect x="16" y="19" width="3" height="1" fill="#000"/>
+                  </svg>
+                </div>
+              </div>
+
+              <!-- Live vitals -->
+              <div class="vgrid" style="margin-top:2px;">
+                <div class="vcard"><div class="vlabel">HR</div><div class="vval c-hr" id="hr-val">72</div><div class="vunit">bpm</div><div class="vdot dok" id="hr-dot"></div></div>
+                <div class="vcard"><div class="vlabel">SpO2</div><div class="vval c-spo" id="spo2-val">98</div><div class="vunit">%</div><div class="vdot dok" id="spo2-dot"></div></div>
+                <div class="vcard"><div class="vlabel">RR</div><div class="vval c-rr" id="rr-val">16</div><div class="vunit">br/min</div><div class="vdot dok" id="rr-dot"></div></div>
+                <div class="vcard"><div class="vlabel">BP</div><div class="vval c-bp" style="font-size:13px" id="bp-val">118/76</div><div class="vunit">mmHg</div><div class="vdot dok" id="bp-dot"></div></div>
+              </div>
+              <div class="lupdate" id="update-time">Updated just now</div>
+              <div class="abar" id="alert-bar">Alert: abnormal reading</div>
+
+              <!-- Appointment -->
+              <div class="sum-card" style="margin-top:2px;">
+                <div class="sum-card-label"><i class="ti ti-calendar" style="color:var(--purple)"></i>Appt</div>
+                <div class="sum-card-main">Post-op review</div>
+                <div class="sum-card-time">29 May · 09:00</div>
+                <div class="sum-card-sub">Dr. Lim · Rm 3</div>
+              </div>
+
+              <!-- Status badges -->
+              <div class="worn-row">
+                <div class="worn-badge on" id="worn-badge-watch"><i class="ti ti-watch"></i> Worn</div>
+                <div class="geo-badge in" id="geo-badge-watch"><i class="ti ti-map-pin"></i> In hosp.</div>
+              </div>
+
+            </div>
+          </div>
+
+          <!-- Screen 2: Navigation -->
+          <div class="wscreen">
+            <div class="stitle">Navigate</div>
+            <div class="nav-screen">
+              <div id="nav-dest-view">
+                <div style="font-size:8px;color:#666;margin-bottom:5px;">Where to?</div>
+                <div class="dest-list">
+                  <div class="dest-btn" onclick="selectDest(0,this)"><i class="ti ti-stethoscope dest-icon"></i><div><div class="dest-name">Radiology</div><div class="dest-floor">Lvl 1, Wing B</div></div></div>
+                  <div class="dest-btn" onclick="selectDest(1,this)"><i class="ti ti-building dest-icon"></i><div><div class="dest-name">My ward (3A)</div><div class="dest-floor">Lvl 3, Ward 3</div></div></div>
+                  <div class="dest-btn" onclick="selectDest(2,this)"><i class="ti ti-coffee dest-icon"></i><div><div class="dest-name">Canteen</div><div class="dest-floor">Lvl B1</div></div></div>
+                </div>
+                <button class="nav-sbtn" id="nav-go-btn" onclick="startNav()" style="opacity:.4;cursor:not-allowed">Start navigation</button>
+              </div>
+              <div id="nav-active-view" style="display:none;flex-direction:column;height:100%">
+                <div class="nav-map">
+                  <svg id="navSvg" viewBox="0 0 212 120" width="100%" height="100%">
+                    <rect width="212" height="120" fill="#222"/>
+                    <rect x="8" y="8" width="196" height="104" rx="4" fill="#2a2a2a"/>
+                    <rect x="20" y="20" width="40" height="28" rx="3" fill="#333"/>
+                    <text x="40" y="38" text-anchor="middle" font-size="6" fill="#666">Ward 3</text>
+                    <rect x="70" y="20" width="30" height="28" rx="3" fill="#333"/>
+                    <text x="85" y="38" text-anchor="middle" font-size="6" fill="#666">Lift</text>
+                    <rect x="110" y="20" width="40" height="28" rx="3" fill="#333"/>
+                    <text x="130" y="38" text-anchor="middle" font-size="6" fill="#666">Corridor B</text>
+                    <rect x="160" y="20" width="40" height="28" rx="3" fill="#333"/>
+                    <text x="180" y="38" text-anchor="middle" font-size="6" fill="#666" id="destLabel">Dest</text>
+                    <rect x="20" y="60" width="172" height="2" rx="1" fill="#333"/>
+                    <circle id="userDot" cx="30" cy="61" r="5" fill="#30d158" class="blink"/>
+                    <circle id="destDot" cx="180" cy="34" r="5" fill="#ff453a"/>
+                  </svg>
+                </div>
+                <div class="ntcard"><i class="ti ti-arrow-up nticon" id="turnIcon"></i><div class="nttext" id="turnText">Head to Lift</div><div class="ntdist" id="turnDist">~40m</div></div>
+                <div class="nav-eta" id="navEta">ETA: ~4 min</div>
+                <button class="nav-sbtn end" onclick="stopNav()">End navigation</button>
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Persistent SOS bar -->
+        <div class="sos-bar" id="sos-bar">
+          <button class="sos-hold-btn" id="sos-hold-btn"
+            onmousedown="startHold()" onmouseup="cancelHold()" onmouseleave="cancelHold()"
+            ontouchstart="startHold(event)" ontouchend="cancelHold()">
+            <div class="sos-hold-progress" id="sos-progress"></div>
+            <i class="ti ti-urgent"></i>
+            <span id="sos-hold-label">Hold for SOS</span>
+          </button>
+        </div>
+
+      </div>
+
+      <div class="page-dots">
+        <div class="pdot active"></div><div class="pdot"></div>
+      </div>
+      <div style="text-align:center;font-size:10px;color:#444;margin-top:5px;">Swipe · Hold SOS to alert</div>
+    </div>
+
+    <!-- POC Test Controls -->
+    <div class="test-panel">
+      <div class="test-title">POC Test Controls</div>
+      <div class="test-section">
+        <div class="test-section-label">Watch removal (Tan W.M.)</div>
+        <button class="tbtn red" id="btn-remove" onclick="toggleRemoval()">
+          <i class="ti ti-watch-off"></i>
+          <div><div>Simulate watch removal</div><div class="tbtn-sub">Triggers nurse alert after 5s</div></div>
+        </button>
+      </div>
+      <div class="test-section">
+        <div class="test-section-label">SOS alert (Tan W.M.)</div>
+        <button class="tbtn red" id="btn-sos" onclick="testSOS()">
+          <i class="ti ti-urgent"></i>
+          <div><div>Trigger SOS alert</div><div class="tbtn-sub">Fires immediately on dashboard</div></div>
+        </button>
+      </div>
+      <div class="test-section">
+        <div class="test-section-label">Geofence (John Lim)</div>
+        <button class="tbtn yellow" id="btn-geo" onclick="toggleGeo()">
+          <i class="ti ti-map-pin-off"></i>
+          <div><div>Simulate leaving hospital</div><div class="tbtn-sub">Watch exits geofence</div></div>
+        </button>
+      </div>
+      <div class="test-section">
+        <div class="test-section-label">Vitals spike (Siti R.)</div>
+        <button class="tbtn yellow" id="btn-spike" onclick="toggleSpike()">
+          <i class="ti ti-heart-rate-monitor"></i>
+          <div><div>Simulate abnormal vitals</div><div class="tbtn-sub">HR and SpO2 go critical</div></div>
+        </button>
+      </div>
+      <div class="test-section" style="margin-bottom:0">
+        <button class="tbtn green" onclick="resetAll()">
+          <i class="ti ti-refresh"></i>
+          <div>Reset all alerts</div>
+        </button>
+      </div>
+    </div>
+
+  </div><!-- end left-col -->
+
+  <!-- RIGHT: Nurse Dashboard -->
+  <div class="right-col">
+    <div class="col-label">Nurse Dashboard</div>
+
+    <div class="dash-header">
+      <div>
+        <div class="dash-title">Ward 3 Monitor</div>
+        <div class="dash-subtitle">Ward 3 · Level 3</div>
+      </div>
+      <div class="dash-time" id="dash-clock"></div>
+    </div>
+
+    <div class="alert-strip" id="alert-strip"></div>
+
+    <div class="patients-grid" id="patients-grid"></div>
+
+    <div class="detail-panel" id="detail-panel">
+      <div class="dp-header">
+        <div style="display:flex;align-items:center;gap:12px">
+          <div class="dp-av" id="dp-av"></div>
+          <div><div class="dp-name" id="dp-name"></div><div class="dp-meta" id="dp-meta"></div></div>
+        </div>
+        <button class="dp-close" onclick="closeDetail()"><i class="ti ti-x"></i></button>
+      </div>
+      <div class="dp-grid" id="dp-vitals"></div>
+      <div class="dp-info" id="dp-info"></div>
+      <div class="dp-actions" id="dp-actions"></div>
+      <div class="dp-alerts-section" id="dp-alerts-section"></div>
+    </div>
+  </div><!-- end right-col -->
+
+</div><!-- end main-layout -->
+
+<script>
+// SHARED STATE
+const patients = [
+  {id:'TWM-3A',initials:'TW',name:'Tan W.M.',fullName:'Tan Wei Ming',color:'#0a84ff',age:54,sex:'M',room:'3A',admit:'26 May 2026',doc:'Dr. Lim',allergy:'Penicillin',diagnoses:['Diabetes T2','Post-op Day 2'],diagColors:['tred','tblue'],worn:true,geo:'inside',sosActive:false,spiked:false,vitals:{hr:72,spo2:98,rr:16,sys:118,dia:76},alertTime:null},
+  {id:'SRB-5B',initials:'SR',name:'Siti R.',fullName:'Siti Rahimah',color:'#30d158',age:67,sex:'F',room:'5B',admit:'24 May 2026',doc:'Dr. Ng',allergy:'None',diagnoses:['Hypertension','Stable'],diagColors:['tred','tblue'],worn:true,geo:'inside',sosActive:false,spiked:false,vitals:{hr:82,spo2:97,rr:17,sys:134,dia:86},alertTime:null},
+  {id:'JLA-1C',initials:'JL',name:'John L.',fullName:'John Lim Ah Kow',color:'#bf5af2',age:42,sex:'M',room:'1C',admit:'27 May 2026',doc:'Dr. Tan',allergy:'Sulfa',diagnoses:['Fracture','Post-op Day 1'],diagColors:['tblue','tblue'],worn:true,geo:'inside',sosActive:false,spiked:false,vitals:{hr:68,spo2:99,rr:14,sys:115,dia:72},alertTime:null}
+];
+let removalTimer=null,isRemoved=false,isGeoOut=false,isSpiked=false,isSosActive=false;
+
+// CLOCK
+function updateClock(){
+  const now=new Date();
+  const t=now.toLocaleTimeString('en-SG',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+  const d=now.toLocaleDateString('en-SG',{weekday:'short',day:'numeric',month:'short'});
+  document.getElementById('dash-clock').textContent=d+' '+t;
+}
+setInterval(updateClock,1000);updateClock();
+
+// VITALS UPDATE
+function randV(base,range){return Math.round(base+(Math.random()-.5)*range*2);}
+function updateAllVitals(){
+  patients.forEach(p=>{
+    if(!p.worn)return;
+    if(p.spiked){p.vitals.hr=randV(115,5);p.vitals.spo2=Math.max(88,randV(91,2));p.vitals.rr=randV(24,2);p.vitals.sys=randV(155,5);p.vitals.dia=randV(95,3);}
+    else{p.vitals.hr=Math.max(45,Math.min(130,randV(p.vitals.hr,3)));p.vitals.spo2=Math.min(100,Math.max(88,randV(p.vitals.spo2,1)));p.vitals.rr=Math.max(8,Math.min(28,randV(p.vitals.rr,2)));p.vitals.sys=Math.max(80,Math.min(180,randV(p.vitals.sys,4)));p.vitals.dia=Math.max(50,Math.min(110,randV(p.vitals.dia,3)));}
+  });
+  // sync patient 0 to watch display
+  const p=patients[0];
+  if(p.worn){
+    document.getElementById('hr-val').textContent=p.vitals.hr;
+    document.getElementById('spo2-val').textContent=p.vitals.spo2;
+    document.getElementById('rr-val').textContent=p.vitals.rr;
+    document.getElementById('bp-val').textContent=p.vitals.sys+'/'+p.vitals.dia;
+    const hd=document.getElementById('hr-dot'),sd=document.getElementById('spo2-dot'),rd=document.getElementById('rr-dot'),bd=document.getElementById('bp-dot');
+    hd.className='vdot '+(p.vitals.hr>100||p.vitals.hr<55?'dalert pulse':p.vitals.hr>90?'dwarn':'dok');
+    sd.className='vdot '+(p.vitals.spo2<94?'dalert pulse':p.vitals.spo2<96?'dwarn':'dok');
+    rd.className='vdot '+(p.vitals.rr>22||p.vitals.rr<10?'dalert pulse':'dok');
+    bd.className='vdot '+(p.vitals.sys>140||p.vitals.sys<90?'dalert pulse':p.vitals.sys>130?'dwarn':'dok');
+    const hasAlert=[hd,sd,rd,bd].some(d=>d.classList.contains('dalert'));
+    document.getElementById('alert-bar').classList.toggle('show',hasAlert);
+  }
+  let sa=parseInt(document.getElementById('update-time').dataset.s||0)+1;
+  document.getElementById('update-time').dataset.s=sa;
+  document.getElementById('update-time').textContent=sa<=1?'Updated just now':'Updated '+sa+'s ago';
+  renderDashboard();
+}
+setInterval(updateAllVitals,3000);
+
+// SEVERITY: each vital returns 'ok', 'warn', or 'crit'
+function vSev(p){
+  return {
+    hr:  p.vitals.hr>120||p.vitals.hr<50  ? 'crit' : p.vitals.hr>100||p.vitals.hr<55  ? 'warn' : 'ok',
+    spo: p.vitals.spo2<92                  ? 'crit' : p.vitals.spo2<95                 ? 'warn' : 'ok',
+    rr:  p.vitals.rr>25||p.vitals.rr<8    ? 'crit' : p.vitals.rr>22||p.vitals.rr<10  ? 'warn' : 'ok',
+    bp:  p.vitals.sys>160||p.vitals.sys<85 ? 'crit' : p.vitals.sys>140||p.vitals.sys<95? 'warn' : 'ok',
+  };
+}
+// card-level severity: 'crit' = red border+banner, 'warn' = yellow border only, 'ok' = neutral
+function cardSev(p){
+  if(p.sosActive||!p.worn||p.geo==='outside') return 'crit';
+  const s=vSev(p);
+  if(Object.values(s).some(v=>v==='crit')) return 'crit';
+  if(Object.values(s).some(v=>v==='warn')) return 'warn';
+  return 'ok';
+}
+// alert strip only shows crit-level events
+function critAlerts(p){
+  const a=[];
+  if(p.sosActive) a.push({label:'SOS triggered',sev:'crit'});
+  if(!p.worn)     a.push({label:'Watch removed',sev:'crit'});
+  if(p.geo==='outside') a.push({label:'Left hospital',sev:'crit'});
+  if(p.worn){
+    const s=vSev(p);
+    if(s.hr==='crit')  a.push({label:'HR critical',sev:'crit'});
+    if(s.spo==='crit') a.push({label:'SpO2 critical',sev:'crit'});
+    if(s.rr==='crit')  a.push({label:'RR critical',sev:'crit'});
+    if(s.bp==='crit')  a.push({label:'BP critical',sev:'crit'});
+  }
+  return a;
+}
+// all alerts including warnings, for detail panel
+function allAlerts(p){
+  const a=critAlerts(p);
+  if(p.worn){
+    const s=vSev(p);
+    if(s.hr==='warn')  a.push({label:'HR elevated',sev:'warn'});
+    if(s.spo==='warn') a.push({label:'SpO2 low',sev:'warn'});
+    if(s.rr==='warn')  a.push({label:'RR abnormal',sev:'warn'});
+    if(s.bp==='warn')  a.push({label:'BP elevated',sev:'warn'});
+  }
+  return a;
+}
+
+// DASHBOARD RENDER
+function renderDashboard(){
+  const sevColor=s=>s==='crit'?'#ff453a':s==='warn'?'#ffd60a':'#30d158';
+  const sevBg=s=>s==='crit'?'#2a0808':s==='warn'?'#2a2200':'';
+
+  // Alert strip — only true critical events
+  const strip=document.getElementById('alert-strip');
+  strip.innerHTML='';
+  const now=new Date();
+  const timeStr=now.toLocaleTimeString('en-SG',{hour:'2-digit',minute:'2-digit'});
+  patients.forEach(p=>{
+    const crits=critAlerts(p);
+    if(!crits.length)return;
+    if(!p.alertTime)p.alertTime=timeStr;
+    const isSos=p.sosActive;
+    strip.innerHTML+=`
+    <div class="alert-strip-item${isSos?' alert-strip-sos':''}">
+      <div class="alert-strip-icon"><i class="ti ${isSos?'ti-urgent':'ti-alert-triangle'}"></i></div>
+      <div class="alert-strip-body">
+        <div class="alert-strip-name">${p.fullName} · Room ${p.room}</div>
+        <div class="alert-strip-types">${crits.map(a=>`<span class="alert-chip-big">${a.label}</span>`).join('')}</div>
+      </div>
+      <div class="alert-strip-time">Since ${p.alertTime}</div>
+    </div>`;
+  });
+  if(!strip.innerHTML) p_alertTime_reset();
+
+  // Patient cards
+  const grid=document.getElementById('patients-grid');
+  grid.innerHTML='';
+  patients.forEach((p,i)=>{
+    const cs=cardSev(p);
+    const crits=critAlerts(p);
+    if(cs==='ok') p.alertTime=null;
+    const s=vSev(p);
+    const wColor=p.worn?'#30d158':'#ff453a';
+    const gColor=p.geo==='inside'?'#30d158':'#ff453a';
+    // card border class
+    const cardClass=cs==='crit'?(p.sosActive?'has-sos':'has-alert'):cs==='warn'?'has-warn':'';
+    grid.innerHTML+=`
+    <div class="pt-dash-card${cardClass?' '+cardClass:''}" onclick="openDetail(${i})">
+      ${cs==='crit'?`<div class="alert-banner show">${p.sosActive?'SOS ALERT':crits.length+' CRITICAL ALERT'+(crits.length>1?'S':'')}</div>`:''}
+      ${cs==='warn'?`<div class="alert-banner warn-banner show">ELEVATED — MONITOR</div>`:''}
+      <div class="ptdc-top">
+        <div class="ptdc-av" style="background:${p.color}">${p.initials}</div>
+        <div><div class="ptdc-name">${p.fullName}</div><div class="ptdc-room">Room ${p.room} · ${p.id}</div></div>
+      </div>
+      <div class="ptdc-badges">${p.diagnoses.map((d,j)=>`<span class="ptdc-badge ${p.diagColors[j]}">${d}</span>`).join('')}</div>
+      <div class="ptdc-vitals">
+        <div class="ptvc" style="${s.hr!=='ok'?'background:'+sevBg(s.hr):''}"><div class="ptvc-label">HR</div><div class="ptvc-val c-hr">${p.worn?p.vitals.hr:'—'}</div><div class="ptvc-unit">bpm</div><div class="ptvc-dot" style="background:${p.worn?sevColor(s.hr):'#444'}"></div></div>
+        <div class="ptvc" style="${s.spo!=='ok'?'background:'+sevBg(s.spo):''}"><div class="ptvc-label">SpO2</div><div class="ptvc-val c-spo">${p.worn?p.vitals.spo2:'—'}</div><div class="ptvc-unit">%</div><div class="ptvc-dot" style="background:${p.worn?sevColor(s.spo):'#444'}"></div></div>
+        <div class="ptvc" style="${s.rr!=='ok'?'background:'+sevBg(s.rr):''}"><div class="ptvc-label">RR</div><div class="ptvc-val c-rr">${p.worn?p.vitals.rr:'—'}</div><div class="ptvc-unit">br/min</div><div class="ptvc-dot" style="background:${p.worn?sevColor(s.rr):'#444'}"></div></div>
+        <div class="ptvc" style="${s.bp!=='ok'?'background:'+sevBg(s.bp):''}"><div class="ptvc-label">BP</div><div class="ptvc-val c-bp" style="font-size:12px">${p.worn?p.vitals.sys+'/'+p.vitals.dia:'—'}</div><div class="ptvc-unit">mmHg</div><div class="ptvc-dot" style="background:${p.worn?sevColor(s.bp):'#444'}"></div></div>
+      </div>
+      <div class="ptdc-footer">
+        <div class="ptdc-stat"><i class="ti ti-watch" style="color:${wColor};font-size:12px"></i><span style="color:${wColor}">${p.worn?'Worn':'Removed'}</span></div>
+        <div class="ptdc-stat"><i class="ti ti-map-pin" style="color:${gColor};font-size:12px"></i><span style="color:${gColor}">${p.geo==='inside'?'In hospital':'Out of range'}</span></div>
+        ${p.sosActive?'<div class="ptdc-stat" style="color:var(--red)"><i class="ti ti-urgent" style="font-size:12px"></i>SOS</div>':''}
+      </div>
+      <div class="ptdc-qr-row">
+        <button class="ptdc-qr-btn" onclick="event.stopPropagation();scanQR('${p.id}')"><i class="ti ti-qrcode"></i> Scan QR · Deliver meds/task</button>
+      </div>
+    </div>`;
+  });
+}
+function p_alertTime_reset(){patients.forEach(p=>{if(!critAlerts(p).length)p.alertTime=null;});}
+
+function scanQR(id){
+  const p=patients.find(x=>x.id===id);
+  alert('QR scanned for '+p.fullName+' ('+p.id+')\n\nIn production this would open the medication/task delivery workflow for Room '+p.room+'.');
+}
+
+function openDetail(i){
+  const p=patients[i];
+  const sevColor=s=>s==='crit'?'#ff453a':s==='warn'?'#ffd60a':'#30d158';
+  const sevBg=s=>s==='crit'?'#2a0808':s==='warn'?'#2a2200':'';
+  const s=vSev(p);
+  document.getElementById('dp-av').style.background=p.color;
+  document.getElementById('dp-av').textContent=p.initials;
+  document.getElementById('dp-name').textContent=p.fullName;
+  document.getElementById('dp-meta').textContent=p.sex+', '+p.age+' · Room '+p.room+' · '+p.id;
+  document.getElementById('dp-vitals').innerHTML=`
+    <div class="dp-vcard" style="${s.hr!=='ok'?'background:'+sevBg(s.hr):''}"><div class="dp-vlabel">Heart rate</div><div class="dp-vval c-hr">${p.worn?p.vitals.hr:'—'}</div><div class="dp-vunit">bpm</div><div class="dp-vdot" style="background:${p.worn?sevColor(s.hr):'#444'}"></div></div>
+    <div class="dp-vcard" style="${s.spo!=='ok'?'background:'+sevBg(s.spo):''}"><div class="dp-vlabel">SpO2</div><div class="dp-vval c-spo">${p.worn?p.vitals.spo2:'—'}</div><div class="dp-vunit">%</div><div class="dp-vdot" style="background:${p.worn?sevColor(s.spo):'#444'}"></div></div>
+    <div class="dp-vcard" style="${s.rr!=='ok'?'background:'+sevBg(s.rr):''}"><div class="dp-vlabel">Resp. rate</div><div class="dp-vval c-rr">${p.worn?p.vitals.rr:'—'}</div><div class="dp-vunit">br/min</div><div class="dp-vdot" style="background:${p.worn?sevColor(s.rr):'#444'}"></div></div>
+    <div class="dp-vcard" style="${s.bp!=='ok'?'background:'+sevBg(s.bp):''}"><div class="dp-vlabel">Blood pressure</div><div class="dp-vval c-bp" style="font-size:18px">${p.worn?p.vitals.sys+'/'+p.vitals.dia:'—'}</div><div class="dp-vunit">mmHg</div><div class="dp-vdot" style="background:${p.worn?sevColor(s.bp):'#444'}"></div></div>`;
+  document.getElementById('dp-info').innerHTML=`
+    <div class="dp-row"><div class="dp-rl">Admission</div><div class="dp-rv">${p.admit}</div></div>
+    <div class="dp-row"><div class="dp-rl">Attending</div><div class="dp-rv">${p.doc}</div></div>
+    <div class="dp-row"><div class="dp-rl">Allergies</div><div class="dp-rv" style="color:${p.allergy==='None'?'var(--text)':'#ff453a'}">${p.allergy}</div></div>
+    <div class="dp-row"><div class="dp-rl">Watch</div><div class="dp-rv" style="color:${p.worn?'#30d158':'#ff453a'}">${p.worn?'Worn':'Removed'}</div></div>
+    <div class="dp-row"><div class="dp-rl">Location</div><div class="dp-rv" style="color:${p.geo==='inside'?'#30d158':'#ff453a'}">${p.geo==='inside'?'Inside hospital':'Outside geofence'}</div></div>
+    <div class="dp-row"><div class="dp-rl">Diagnoses</div><div class="dp-rv">${p.diagnoses.join(', ')}</div></div>`;
+  document.getElementById('dp-actions').innerHTML=`
+    <button class="dp-action-btn" onclick="scanQR('${p.id}')"><i class="ti ti-qrcode"></i> Scan QR / Deliver meds</button>
+    <button class="dp-action-btn"><i class="ti ti-message"></i> Send message to room</button>
+    <button class="dp-action-btn"><i class="ti ti-clipboard-list"></i> View task list</button>`;
+  const alerts=allAlerts(p);
+  document.getElementById('dp-alerts-section').innerHTML='<div class="dp-alert-title">Active alerts</div>'+(alerts.length?alerts.map(a=>`<div class="dp-alert-item" style="background:${a.sev==='crit'?'#2a0808':'#2a2200'};border-color:${a.sev==='crit'?'#5a1a1a':'#4a3a00'};color:${a.sev==='crit'?'#ff453a':'#ffd60a'}"><i class="ti ti-alert-circle" style="font-size:14px"></i>${a.label}</div>`).join(''):`<div style="font-size:11px;color:var(--muted);padding:6px 0">No active alerts</div>`);
+  const panel=document.getElementById('detail-panel');
+  panel.classList.add('show','slide-in');
+  panel.scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+
+function closeDetail(){document.getElementById('detail-panel').classList.remove('show');}
+
+// SOS HOLD
+let holdTimer=null,holdInterval=null,holdDuration=3000,holdStart=null,sosFired=false;
+function startHold(e){
+  if(e)e.preventDefault();
+  if(sosFired)return;
+  holdStart=Date.now();
+  const prog=document.getElementById('sos-progress');
+  const label=document.getElementById('sos-hold-label');
+  prog.style.transition='none';prog.style.width='0%';
+  holdInterval=setInterval(()=>{
+    const elapsed=Date.now()-holdStart;
+    const pct=Math.min(100,(elapsed/holdDuration)*100);
+    prog.style.width=pct+'%';
+    const remaining=Math.ceil((holdDuration-elapsed)/1000);
+    label.textContent=remaining>0?'Hold '+remaining+'s...':'Sending...';
+  },50);
+  holdTimer=setTimeout(()=>{fireSOS();},holdDuration);
+}
+function cancelHold(){
+  if(sosFired)return;
+  clearTimeout(holdTimer);clearInterval(holdInterval);
+  document.getElementById('sos-progress').style.width='0%';
+  document.getElementById('sos-hold-label').textContent='Hold for SOS';
+}
+function fireSOS(){
+  clearInterval(holdInterval);
+  sosFired=true;isSosActive=true;patients[0].sosActive=true;
+  const btn=document.getElementById('sos-hold-btn');
+  document.getElementById('sos-progress').style.width='100%';
+  btn.classList.add('active-sos');
+  btn.onmousedown=null;btn.onmouseup=null;btn.onmouseleave=null;
+  btn.ontouchstart=null;btn.ontouchend=null;
+  document.getElementById('sos-bar').innerHTML=`
+    <div class="sos-cancel-bar">
+      <span class="sos-cancel-txt"><i class="ti ti-urgent"></i> SOS Active — Help is coming</span>
+      <button class="sos-cancel-btn" onclick="cancelSOS()">Cancel</button>
+    </div>`;
+  renderDashboard();
+}
+function cancelSOS(){
+  sosFired=false;isSosActive=false;patients[0].sosActive=false;
+  document.getElementById('sos-bar').innerHTML=`
+    <button class="sos-hold-btn" id="sos-hold-btn"
+      onmousedown="startHold()" onmouseup="cancelHold()" onmouseleave="cancelHold()"
+      ontouchstart="startHold(event)" ontouchend="cancelHold()">
+      <div class="sos-hold-progress" id="sos-progress"></div>
+      <i class="ti ti-urgent"></i>
+      <span id="sos-hold-label">Hold for SOS</span>
+    </button>`;
+  renderDashboard();
+}
+
+// TEST CONTROLS
+function toggleRemoval(){
+  isRemoved=!isRemoved;
+  const btn=document.getElementById('btn-remove');
+  if(isRemoved){
+    patients[0].worn=false;
+    document.getElementById('worn-badge-watch').className='worn-badge off';
+    document.getElementById('worn-badge-watch').innerHTML='<i class="ti ti-watch-off"></i> Removed';
+    btn.innerHTML='<i class="ti ti-watch"></i><div><div>Put watch back on</div><div class="tbtn-sub">Clears removal alert</div></div>';
+    btn.className='tbtn green';
+    removalTimer=setTimeout(()=>{patients[0].geo='outside';document.getElementById('geo-badge-watch').className='geo-badge out';document.getElementById('geo-badge-watch').innerHTML='<i class="ti ti-map-pin-off"></i> Out of range';renderDashboard();},5000);
+  }else{
+    patients[0].worn=true;patients[0].geo='inside';clearTimeout(removalTimer);
+    document.getElementById('worn-badge-watch').className='worn-badge on';
+    document.getElementById('worn-badge-watch').innerHTML='<i class="ti ti-watch"></i> Worn';
+    document.getElementById('geo-badge-watch').className='geo-badge in';
+    document.getElementById('geo-badge-watch').innerHTML='<i class="ti ti-map-pin"></i> In hosp.';
+    btn.innerHTML='<i class="ti ti-watch-off"></i><div><div>Simulate watch removal</div><div class="tbtn-sub">Triggers nurse alert after 5s</div></div>';
+    btn.className='tbtn red';
+  }
+  renderDashboard();
+}
+
+function testSOS(){
+  isSosActive=!isSosActive;patients[0].sosActive=isSosActive;
+  const btn=document.getElementById('btn-sos');
+  if(isSosActive){
+    btn.innerHTML='<i class="ti ti-urgent"></i><div><div>Clear SOS alert</div><div class="tbtn-sub">Reset alert on dashboard</div></div>';
+    btn.className='tbtn green';
+  }else{
+    btn.innerHTML='<i class="ti ti-urgent"></i><div><div>Trigger SOS alert</div><div class="tbtn-sub">Fires immediately on dashboard</div></div>';
+    btn.className='tbtn red';
+  }
+  renderDashboard();
+}
+
+function toggleGeo(){
+  isGeoOut=!isGeoOut;patients[2].geo=isGeoOut?'outside':'inside';
+  const btn=document.getElementById('btn-geo');
+  if(isGeoOut){btn.innerHTML='<i class="ti ti-map-pin"></i><div><div>Return to hospital</div><div class="tbtn-sub">Clears geofence alert</div></div>';btn.className='tbtn green';}
+  else{btn.innerHTML='<i class="ti ti-map-pin-off"></i><div><div>Simulate leaving hospital</div><div class="tbtn-sub">Watch exits geofence</div></div>';btn.className='tbtn yellow';}
+  renderDashboard();
+}
+
+function toggleSpike(){
+  isSpiked=!isSpiked;patients[1].spiked=isSpiked;
+  const btn=document.getElementById('btn-spike');
+  if(isSpiked){btn.innerHTML='<i class="ti ti-heart-rate-monitor"></i><div><div>Restore normal vitals</div><div class="tbtn-sub">Clears vitals alert</div></div>';btn.className='tbtn green';}
+  else{patients[1].vitals={hr:82,spo2:97,rr:17,sys:134,dia:86};btn.innerHTML='<i class="ti ti-heart-rate-monitor"></i><div><div>Simulate abnormal vitals</div><div class="tbtn-sub">HR and SpO2 go critical</div></div>';btn.className='tbtn yellow';}
+  renderDashboard();
+}
+
+function resetAll(){
+  isRemoved=false;isGeoOut=false;isSpiked=false;isSosActive=false;sosFired=false;
+  clearTimeout(removalTimer);clearTimeout(holdTimer);clearInterval(holdInterval);
+  patients[0].worn=true;patients[0].geo='inside';patients[0].sosActive=false;
+  patients[1].spiked=false;patients[1].vitals={hr:82,spo2:97,rr:17,sys:134,dia:86};
+  patients[2].geo='inside';
+  document.getElementById('worn-badge-watch').className='worn-badge on';
+  document.getElementById('worn-badge-watch').innerHTML='<i class="ti ti-watch"></i> Worn';
+  document.getElementById('geo-badge-watch').className='geo-badge in';
+  document.getElementById('geo-badge-watch').innerHTML='<i class="ti ti-map-pin"></i> In hosp.';
+  document.getElementById('sos-bar').innerHTML=`
+    <button class="sos-hold-btn" id="sos-hold-btn"
+      onmousedown="startHold()" onmouseup="cancelHold()" onmouseleave="cancelHold()"
+      ontouchstart="startHold(event)" ontouchend="cancelHold()">
+      <div class="sos-hold-progress" id="sos-progress"></div>
+      <i class="ti ti-urgent"></i>
+      <span id="sos-hold-label">Hold for SOS</span>
+    </button>`;
+  ['btn-remove','btn-sos','btn-geo','btn-spike'].forEach(id=>{
+    const b=document.getElementById(id);
+    if(id==='btn-remove')b.innerHTML='<i class="ti ti-watch-off"></i><div><div>Simulate watch removal</div><div class="tbtn-sub">Triggers nurse alert after 5s</div></div>',b.className='tbtn red';
+    if(id==='btn-sos')b.innerHTML='<i class="ti ti-urgent"></i><div><div>Trigger SOS alert</div><div class="tbtn-sub">Fires immediately on dashboard</div></div>',b.className='tbtn red';
+    if(id==='btn-geo')b.innerHTML='<i class="ti ti-map-pin-off"></i><div><div>Simulate leaving hospital</div><div class="tbtn-sub">Watch exits geofence</div></div>',b.className='tbtn yellow';
+    if(id==='btn-spike')b.innerHTML='<i class="ti ti-heart-rate-monitor"></i><div><div>Simulate abnormal vitals</div><div class="tbtn-sub">HR and SpO2 go critical</div></div>',b.className='tbtn yellow';
+  });
+  renderDashboard();
+}
+
+// WATCH SWIPE
+let current=0,startX=0,startY=0,isDragging=false,dragDelta=0;
+const slider=document.getElementById('slider');
+const dots=document.querySelectorAll('.pdot');
+function goTo(idx){
+  current=Math.max(0,Math.min(1,idx));
+  slider.style.transition='transform .35s cubic-bezier(.4,0,.2,1)';
+  slider.style.transform='translateX(-'+current*50+'%)';
+  dots.forEach((d,i)=>d.classList.toggle('active',i===current));
+}
+const frame=document.getElementById('watchFrame');
+frame.addEventListener('mousedown',e=>{startX=e.clientX;startY=e.clientY;isDragging=true;slider.style.transition='none';});
+window.addEventListener('mousemove',e=>{if(!isDragging)return;dragDelta=e.clientX-startX;slider.style.transform='translateX(calc(-'+current*50+'% + '+dragDelta+'px))';});
+window.addEventListener('mouseup',e=>{if(!isDragging)return;isDragging=false;if(Math.abs(e.clientY-startY)>Math.abs(dragDelta)){goTo(current);return;}dragDelta<-40?goTo(current+1):dragDelta>40?goTo(current-1):goTo(current);dragDelta=0;});
+frame.addEventListener('touchstart',e=>{startX=e.touches[0].clientX;startY=e.touches[0].clientY;isDragging=true;slider.style.transition='none';},{passive:true});
+frame.addEventListener('touchmove',e=>{if(!isDragging)return;dragDelta=e.touches[0].clientX-startX;const vd=e.touches[0].clientY-startY;if(Math.abs(dragDelta)>Math.abs(vd))e.preventDefault();slider.style.transform='translateX(calc(-'+current*50+'% + '+dragDelta+'px))';},{passive:false});
+frame.addEventListener('touchend',()=>{if(!isDragging)return;isDragging=false;dragDelta<-40?goTo(current+1):dragDelta>40?goTo(current-1):goTo(current);dragDelta=0;});
+
+// NAVIGATION
+const dests=[
+  {name:'Radiology',steps:[{icon:'ti-elevator',text:'Take lift to Level 1',dist:'~10m'},{icon:'ti-arrow-right',text:'Turn right, Corridor B',dist:'~60m'},{icon:'ti-map-pin',text:'Arrived at Radiology',dist:''}],eta:'~4 min',dx:180,dy:34},
+  {name:'My ward (3A)',steps:[{icon:'ti-arrow-right',text:'Head to Ward 3 entrance',dist:'~20m'},{icon:'ti-map-pin',text:'Arrived at Room 3A',dist:''}],eta:'~1 min',dx:40,dy:34},
+  {name:'Canteen',steps:[{icon:'ti-elevator',text:'Take lift to Level B1',dist:'~10m'},{icon:'ti-arrow-left',text:'Turn left, follow signs',dist:'~50m'},{icon:'ti-map-pin',text:'Arrived at Canteen',dist:''}],eta:'~3 min',dx:180,dy:34}
+];
+let selDest=-1,navInterval,navStepIdx=0;
+function selectDest(idx,btn){document.querySelectorAll('.dest-btn').forEach(b=>b.classList.remove('sel'));btn.classList.add('sel');selDest=idx;const g=document.getElementById('nav-go-btn');g.style.opacity='1';g.style.cursor='pointer';}
+function startNav(){
+  if(selDest<0)return;
+  const d=dests[selDest];
+  document.getElementById('nav-dest-view').style.display='none';
+  const av=document.getElementById('nav-active-view');av.style.display='flex';
+  document.getElementById('destLabel').textContent=d.name;document.getElementById('navEta').textContent='ETA: '+d.eta;
+  document.getElementById('destDot').setAttribute('cx',d.dx);document.getElementById('destDot').setAttribute('cy',d.dy);
+  navStepIdx=0;showStep(d);
+  const svg=document.getElementById('navSvg');const old=svg.querySelector('.route-anim');if(old)old.remove();
+  const path=document.createElementNS('http://www.w3.org/2000/svg','path');
+  path.setAttribute('d','M30,61 L85,61 L85,34 L130,34 L130,61 L'+d.dx+',61 L'+d.dx+','+d.dy);
+  path.setAttribute('stroke','#0a84ff');path.setAttribute('stroke-width','2');path.setAttribute('fill','none');
+  path.setAttribute('stroke-linecap','round');path.setAttribute('stroke-linejoin','round');path.classList.add('route-anim');
+  svg.insertBefore(path,svg.querySelector('#userDot'));
+  navInterval=setInterval(()=>{navStepIdx=(navStepIdx+1)%d.steps.length;showStep(d);},4000);
+}
+function showStep(d){const s=d.steps[navStepIdx];document.getElementById('turnIcon').className='ti '+s.icon+' nticon';document.getElementById('turnText').textContent=s.text;document.getElementById('turnDist').textContent=s.dist;}
+function stopNav(){clearInterval(navInterval);document.getElementById('nav-active-view').style.display='none';document.getElementById('nav-dest-view').style.display='block';document.querySelectorAll('.dest-btn').forEach(b=>b.classList.remove('sel'));selDest=-1;const g=document.getElementById('nav-go-btn');g.style.opacity='.4';g.style.cursor='not-allowed';}
+
+// INIT
+renderDashboard();
+</script>
+</body>
+</html>
